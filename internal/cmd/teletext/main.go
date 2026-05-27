@@ -8,7 +8,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"unicode/utf8"
 )
 
 type data struct {
@@ -273,29 +272,6 @@ func main() {
 }
 
 func extractBytes(lines [][]byte, rowCount, rowStart int) [][]byte {
-	table := make([][][]byte, rowCount)
-	for row := rowStart; row < rowStart+rowCount; row++ {
-		i := 0
-		for {
-			r, n := utf8.DecodeRune(lines[row][i:])
-			if r == utf8.RuneError {
-				panic("main: decoding rune error")
-			}
-
-			table[row-rowStart] = append(table[row-rowStart], lines[row][i:i+n])
-			i += n + 1
-
-			if i >= len(lines[row])-1 {
-				break
-			}
-		}
-	}
-
-	var bs [][]byte
-	for column := 0; column < len(table[0]); column++ {
-		for row := 0; row < len(table); row++ {
-			bs = append(bs, table[row][column])
-		}
-	}
-	return bs
+	_ = "STUB: not implemented"
+	return nil
 }

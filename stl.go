@@ -1,18 +1,10 @@
 package astisub
 
 import (
-	"bytes"
-	"encoding/binary"
-	"errors"
-	"fmt"
 	"io"
-	"math"
-	"strconv"
-	"strings"
 	"time"
 
 	"github.com/asticode/go-astikit"
-	"golang.org/x/text/unicode/norm"
 )
 
 // https://tech.ebu.ch/docs/tech/tech3264.pdf
@@ -184,134 +176,39 @@ type STLOptions struct {
 
 // ReadFromSTL parses an .stl content
 func ReadFromSTL(i io.Reader, opts STLOptions) (o *Subtitles, err error) {
+	_ = "STUB: not implemented"
 	// Init
-	o = NewSubtitles()
+	return nil,
 
-	// Read GSI block
-	var b []byte
-	if b, err = readNBytes(i, stlBlockSizeGSI); err != nil {
-		return
-	}
-
-	// Parse GSI block
-	var g *gsiBlock
-	if g, err = parseGSIBlock(b); err != nil {
-		err = fmt.Errorf("astisub: building gsi block failed: %w", err)
-		return
-	}
-
-	// Create character handler
-	var ch *stlCharacterHandler
-	if ch, err = newSTLCharacterHandler(g.characterCodeTableNumber); err != nil {
-		err = fmt.Errorf("astisub: creating stl character handler failed: %w", err)
-		return
-	}
-
-	// Update metadata
-	// TODO Add more STL fields to metadata
-	o.Metadata = &Metadata{
-		Framerate:               g.framerate,
-		STLCountryOfOrigin:      g.countryOfOrigin,
-		STLCreationDate:         &g.creationDate,
-		STLDisplayStandardCode:  g.displayStandardCode,
-		STLEditorContactDetails: g.editorContactDetails,
-		STLEditorName:           g.editorName,
-		STLMaximumNumberOfDisplayableCharactersInAnyTextRow: astikit.IntPtr(g.maximumNumberOfDisplayableCharactersInAnyTextRow),
-		STLMaximumNumberOfDisplayableRows:                   astikit.IntPtr(g.maximumNumberOfDisplayableRows),
-		STLOriginalEpisodeTitle:                             g.originalEpisodeTitle,
-		STLPublisher:                                        g.publisher,
-		STLRevisionDate:                                     &g.revisionDate,
-		STLRevisionNumber:                                   g.revisionNumber,
-		STLSubtitleListReferenceCode:                        g.subtitleListReferenceCode,
-		STLTranslatedEpisodeTitle:                           g.translatedEpisodeTitle,
-		STLTranslatedProgramTitle:                           g.translatedProgramTitle,
-		STLTranslatorContactDetails:                         g.translatorContactDetails,
-		STLTranslatorName:                                   g.translatorName,
-		Title:                                               g.originalProgramTitle,
-	}
-	if !opts.IgnoreTimecodeStartOfProgramme {
-		o.Metadata.STLTimecodeStartOfProgramme = g.timecodeStartOfProgramme
-	}
-	if v, ok := stlLanguageMapping.Get(g.languageCode); ok {
-		o.Metadata.Language = v.(string)
-	}
-
-	// Parse Text and Timing Information (TTI) blocks.
-	for {
-		// Read TTI block
-		if b, err = readNBytes(i, stlBlockSizeTTI); err != nil {
-			if err == io.EOF {
-				err = nil
-				break
-			}
-			return
-		}
-
-		// Parse TTI block
-		var t = parseTTIBlock(b, g.framerate)
-
-		// Do not process reserved user data
-		if t.extensionBlockNumber == extensionBlockNumberReservedUserData {
-			continue
-		}
-
-		justification := parseSTLJustificationCode(t.justificationCode)
-		rows := bytes.Split(t.text, []byte{stlLineSeparator})
-
-		position := STLPosition{
-			MaxRows:          g.maximumNumberOfDisplayableRows,
-			Rows:             len(rows),
-			VerticalPosition: t.verticalPosition,
-		}
-
-		styleAttributes := StyleAttributes{
-			STLJustification: &justification,
-			STLPosition:      &position,
-		}
-		styleAttributes.propagateSTLAttributes()
-
-		// Create item
-		var i = &Item{
-			EndAt:       t.timecodeOut - o.Metadata.STLTimecodeStartOfProgramme,
-			InlineStyle: &styleAttributes,
-			StartAt:     t.timecodeIn - o.Metadata.STLTimecodeStartOfProgramme,
-		}
-
-		// Loop through rows
-		for _, text := range bytes.Split(t.text, []byte{stlLineSeparator}) {
-			if g.displayStandardCode == stlDisplayStandardCodeOpenSubtitling {
-				err = parseOpenSubtitleRow(i, ch, func() styler { return newSTLStyler() }, text)
-				if err != nil {
-					return nil, err
-				}
-			} else {
-				parseTeletextRow(i, ch, func() styler { return newSTLStyler() }, text)
-			}
-		}
-
-		// Append item
-		o.Items = append(o.Items, i)
-
-	}
-	return
+		// Read GSI block
+		nil
 }
+
+// Parse GSI block
+
+// Create character handler
+
+// Update metadata
+// TODO Add more STL fields to metadata
+
+// Parse Text and Timing Information (TTI) blocks.
+
+// Read TTI block
+
+// Parse TTI block
+
+// Do not process reserved user data
+
+// Create item
+
+// Loop through rows
+
+// Append item
 
 // readNBytes reads n bytes
 func readNBytes(i io.Reader, c int) (o []byte, err error) {
-	o = make([]byte, c)
-	var n int
-	if n, err = i.Read(o); err != nil || n != len(o) {
-		if err != nil {
-			if err == io.EOF {
-				return
-			}
-			err = fmt.Errorf("astisub: reading %d bytes failed: %w", c, err)
-			return
-		}
-		err = fmt.Errorf("astisub: read %d bytes, should have read %d", n, c)
-		return
-	}
-	return
+	_ = "STUB: not implemented"
+	return nil, nil
 }
 
 // gsiBlock represents a GSI block
@@ -350,308 +247,111 @@ type gsiBlock struct {
 
 // newGSIBlock builds the subtitles GSI block
 func newGSIBlock(s Subtitles) (g *gsiBlock) {
+	_ = "STUB: not implemented"
 	// Init
-	g = &gsiBlock{
-		characterCodeTableNumber: stlCharacterCodeTableNumberLatin,
-		codePageNumber:           stlCodePageNumberMultilingual,
-		countryOfOrigin:          stlCountryCodeFrance,
-		creationDate:             Now(),
-		diskSequenceNumber:       1,
-		displayStandardCode:      stlDisplayStandardCodeLevel1Teletext,
-		framerate:                25,
-		languageCode:             stlLanguageCodeFrench,
-		maximumNumberOfDisplayableCharactersInAnyTextRow: 40,
-		maximumNumberOfDisplayableRows:                   23,
-		revisionDate:                                     Now(),
-		subtitleListReferenceCode:                        "",
-		timecodeStatus:                                   stlTimecodeStatusIntendedForUse,
-		timecodeStartOfProgramme:                         0,
-		totalNumberOfDisks:                               1,
-		totalNumberOfSubtitleGroups:                      1,
-		totalNumberOfSubtitles:                           len(s.Items),
-		totalNumberOfTTIBlocks:                           len(s.Items),
-	}
-
-	// Add metadata
-	if s.Metadata != nil {
-		if s.Metadata.STLCreationDate != nil {
-			g.creationDate = *s.Metadata.STLCreationDate
-		}
-		g.countryOfOrigin = s.Metadata.STLCountryOfOrigin
-		if s.Metadata.STLDisplayStandardCode != "" {
-			g.displayStandardCode = s.Metadata.STLDisplayStandardCode
-		}
-		g.editorContactDetails = s.Metadata.STLEditorContactDetails
-		g.editorName = s.Metadata.STLEditorName
-		if s.Metadata.Framerate > 0 {
-			g.framerate = s.Metadata.Framerate
-		}
-		if v, ok := stlLanguageMapping.GetInverse(s.Metadata.Language); ok {
-			g.languageCode = v.(string)
-		}
-		g.originalProgramTitle = s.Metadata.Title
-		if s.Metadata.STLMaximumNumberOfDisplayableCharactersInAnyTextRow != nil {
-			g.maximumNumberOfDisplayableCharactersInAnyTextRow = *s.Metadata.STLMaximumNumberOfDisplayableCharactersInAnyTextRow
-		}
-		if s.Metadata.STLMaximumNumberOfDisplayableRows != nil {
-			g.maximumNumberOfDisplayableRows = *s.Metadata.STLMaximumNumberOfDisplayableRows
-		}
-		g.originalEpisodeTitle = s.Metadata.STLOriginalEpisodeTitle
-		g.publisher = s.Metadata.STLPublisher
-		if s.Metadata.STLRevisionDate != nil {
-			g.revisionDate = *s.Metadata.STLRevisionDate
-		}
-		g.revisionNumber = s.Metadata.STLRevisionNumber
-		g.subtitleListReferenceCode = s.Metadata.STLSubtitleListReferenceCode
-		g.timecodeStartOfProgramme = s.Metadata.STLTimecodeStartOfProgramme
-		g.translatedEpisodeTitle = s.Metadata.STLTranslatedEpisodeTitle
-		g.translatedProgramTitle = s.Metadata.STLTranslatedProgramTitle
-		g.translatorContactDetails = s.Metadata.STLTranslatorContactDetails
-		g.translatorName = s.Metadata.STLTranslatorName
-	}
-
-	// Timecode first in cue
-	if len(s.Items) > 0 {
-		g.timecodeFirstInCue = s.Items[0].StartAt
-	}
-	return
+	return nil
 }
+
+// Add metadata
+
+// Timecode first in cue
 
 // parseGSIBlock parses a GSI block
 func parseGSIBlock(b []byte) (g *gsiBlock, err error) {
+	_ = "STUB: not implemented"
 	// Init
-	g = &gsiBlock{
-		characterCodeTableNumber:  binary.BigEndian.Uint16(b[12:14]),
-		countryOfOrigin:           string(bytes.TrimSpace(b[274:277])),
-		codePageNumber:            binary.BigEndian.Uint32(append([]byte{0x0}, b[0:3]...)),
-		displayStandardCode:       string(bytes.TrimSpace([]byte{b[11]})),
-		editorName:                string(bytes.TrimSpace(b[309:341])),
-		editorContactDetails:      string(bytes.TrimSpace(b[341:373])),
-		languageCode:              string(bytes.TrimSpace(b[14:16])),
-		originalEpisodeTitle:      string(bytes.TrimSpace(b[48:80])),
-		originalProgramTitle:      string(bytes.TrimSpace(b[16:48])),
-		publisher:                 string(bytes.TrimSpace(b[277:309])),
-		subtitleListReferenceCode: string(bytes.TrimSpace(b[208:224])),
-		timecodeStatus:            string(bytes.TrimSpace([]byte{b[255]})),
-		translatedProgramTitle:    string(bytes.TrimSpace(b[80:112])),
-		translatedEpisodeTitle:    string(bytes.TrimSpace(b[112:144])),
-		translatorContactDetails:  string(bytes.TrimSpace(b[176:208])),
-		translatorName:            string(bytes.TrimSpace(b[144:176])),
-		userDefinedArea:           string(bytes.TrimSpace(b[448:])),
-	}
-
-	// Framerate
-	if v, ok := stlFramerateMapping.Get(string(b[3:11])); ok {
-		g.framerate = v.(int)
-	}
-
-	// Creation date
-	if v := strings.TrimSpace(string(b[224:230])); len(v) > 0 {
-		if g.creationDate, err = time.Parse("060102", v); err != nil {
-			err = fmt.Errorf("astisub: parsing creationDate %s failed: %w", v, err)
-			return
-		}
-	}
-
-	// Revision date
-	if v := strings.TrimSpace(string(b[230:236])); len(v) > 0 {
-		if g.revisionDate, err = time.Parse("060102", v); err != nil {
-			err = fmt.Errorf("astisub: parsing revisionDate %s failed: %w", v, err)
-			return
-		}
-	}
-
-	// Revision number
-	if v := strings.TrimSpace(string(b[236:238])); len(v) > 0 {
-		g.revisionNumber, _ = strconv.Atoi(v)
-	}
-
-	// Total number of TTI blocks
-	if v := strings.TrimSpace(string(b[238:243])); len(v) > 0 {
-		if g.totalNumberOfTTIBlocks, err = strconv.Atoi(v); err != nil {
-			err = fmt.Errorf("astisub: totalNumberOfTTIBlocks atoi of %s failed: %w", v, err)
-			return
-		}
-	}
-
-	// Total number of subtitles
-	if v := strings.TrimSpace(string(b[243:248])); len(v) > 0 {
-		if g.totalNumberOfSubtitles, err = strconv.Atoi(v); err != nil {
-			err = fmt.Errorf("astisub: totalNumberOfSubtitles atoi of %s failed: %w", v, err)
-			return
-		}
-	}
-
-	// Total number of subtitle groups
-	if v := strings.TrimSpace(string(b[248:251])); len(v) > 0 {
-		if g.totalNumberOfSubtitleGroups, err = strconv.Atoi(v); err != nil {
-			err = fmt.Errorf("astisub: totalNumberOfSubtitleGroups atoi of %s failed: %w", v, err)
-			return
-		}
-	}
-
-	// Maximum number of displayable characters in any text row
-	if v := strings.TrimSpace(string(b[251:253])); len(v) > 0 {
-		if g.maximumNumberOfDisplayableCharactersInAnyTextRow, err = strconv.Atoi(v); err != nil {
-			err = fmt.Errorf("astisub: maximumNumberOfDisplayableCharactersInAnyTextRow atoi of %s failed: %w", v, err)
-			return
-		}
-	}
-
-	// Maximum number of displayable rows
-	if v := strings.TrimSpace(string(b[253:255])); len(v) > 0 {
-		if g.maximumNumberOfDisplayableRows, err = strconv.Atoi(v); err != nil {
-			err = fmt.Errorf("astisub: maximumNumberOfDisplayableRows atoi of %s failed: %w", v, err)
-			return
-		}
-	}
-
-	// Timecode start of programme
-	if v := strings.TrimSpace(string(b[256:264])); len(v) > 0 {
-		if g.timecodeStartOfProgramme, err = parseDurationSTL(v, g.framerate); err != nil {
-			err = fmt.Errorf("astisub: parsing of timecodeStartOfProgramme duration %s failed: %w", v, err)
-			return
-		}
-	}
-
-	// Timecode first in cue
-	if v := strings.TrimSpace(string(b[264:272])); len(v) > 0 {
-		if g.timecodeFirstInCue, err = parseDurationSTL(v, g.framerate); err != nil {
-			err = fmt.Errorf("astisub: parsing of timecodeFirstInCue duration %s failed: %w", v, err)
-			return
-		}
-	}
-
-	// Total number of disks
-	if v := strings.TrimSpace(string(b[272])); len(v) > 0 {
-		if g.totalNumberOfDisks, err = strconv.Atoi(v); err != nil {
-			g.totalNumberOfDisks = 1
-			err = nil
-		}
-	}
-
-	// Disk sequence number
-	if v := strings.TrimSpace(string(b[273])); len(v) > 0 {
-		if g.diskSequenceNumber, err = strconv.Atoi(v); err != nil {
-			g.diskSequenceNumber = 1
-			err = nil
-		}
-	}
-	return
+	return nil, nil
 }
+
+// Framerate
+
+// Creation date
+
+// Revision date
+
+// Revision number
+
+// Total number of TTI blocks
+
+// Total number of subtitles
+
+// Total number of subtitle groups
+
+// Maximum number of displayable characters in any text row
+
+// Maximum number of displayable rows
+
+// Timecode start of programme
+
+// Timecode first in cue
+
+// Total number of disks
+
+// Disk sequence number
 
 // bytes transforms the GSI block into []byte
-func (b gsiBlock) bytes() (o []byte) {
-	bs := make([]byte, 4)
-	binary.BigEndian.PutUint32(bs, b.codePageNumber)
-	o = append(o, astikit.BytesPad(bs[1:], ' ', 3, astikit.PadRight, astikit.PadCut)...) // Code page number
-	// Disk format code
-	var f string
-	if v, ok := stlFramerateMapping.GetInverse(b.framerate); ok {
-		f = v.(string)
-	}
-	o = append(o, astikit.BytesPad([]byte(f), ' ', 8, astikit.PadRight, astikit.PadCut)...)
-	o = append(o, astikit.BytesPad([]byte(b.displayStandardCode), ' ', 1, astikit.PadRight, astikit.PadCut)...) // Display standard code
-	binary.BigEndian.PutUint16(bs, b.characterCodeTableNumber)
-	o = append(o, astikit.BytesPad(bs[:2], ' ', 2, astikit.PadRight, astikit.PadCut)...)                                                             // Character code table number
-	o = append(o, astikit.BytesPad([]byte(b.languageCode), ' ', 2, astikit.PadRight, astikit.PadCut)...)                                             // Language code
-	o = append(o, astikit.BytesPad([]byte(b.originalProgramTitle), ' ', 32, astikit.PadRight, astikit.PadCut)...)                                    // Original program title
-	o = append(o, astikit.BytesPad([]byte(b.originalEpisodeTitle), ' ', 32, astikit.PadRight, astikit.PadCut)...)                                    // Original episode title
-	o = append(o, astikit.BytesPad([]byte(b.translatedProgramTitle), ' ', 32, astikit.PadRight, astikit.PadCut)...)                                  // Translated program title
-	o = append(o, astikit.BytesPad([]byte(b.translatedEpisodeTitle), ' ', 32, astikit.PadRight, astikit.PadCut)...)                                  // Translated episode title
-	o = append(o, astikit.BytesPad([]byte(b.translatorName), ' ', 32, astikit.PadRight, astikit.PadCut)...)                                          // Translator's name
-	o = append(o, astikit.BytesPad([]byte(b.translatorContactDetails), ' ', 32, astikit.PadRight, astikit.PadCut)...)                                // Translator's contact details
-	o = append(o, astikit.BytesPad([]byte(b.subtitleListReferenceCode), ' ', 16, astikit.PadRight, astikit.PadCut)...)                               // Subtitle list reference code
-	o = append(o, astikit.BytesPad([]byte(b.creationDate.Format("060102")), ' ', 6, astikit.PadRight, astikit.PadCut)...)                            // Creation date
-	o = append(o, astikit.BytesPad([]byte(b.revisionDate.Format("060102")), ' ', 6, astikit.PadRight, astikit.PadCut)...)                            // Revision date
-	o = append(o, astikit.BytesPad([]byte(strconv.Itoa(b.revisionNumber)), '0', 2, astikit.PadCut)...)                                               // Revision number
-	o = append(o, astikit.BytesPad([]byte(strconv.Itoa(b.totalNumberOfTTIBlocks)), '0', 5, astikit.PadCut)...)                                       // Total number of TTI blocks
-	o = append(o, astikit.BytesPad([]byte(strconv.Itoa(b.totalNumberOfSubtitles)), '0', 5, astikit.PadCut)...)                                       // Total number of subtitles
-	o = append(o, astikit.BytesPad([]byte(strconv.Itoa(b.totalNumberOfSubtitleGroups)), '0', 3, astikit.PadCut)...)                                  // Total number of subtitle groups
-	o = append(o, astikit.BytesPad([]byte(strconv.Itoa(b.maximumNumberOfDisplayableCharactersInAnyTextRow)), '0', 2, astikit.PadCut)...)             // Maximum number of displayable characters in any text row
-	o = append(o, astikit.BytesPad([]byte(strconv.Itoa(b.maximumNumberOfDisplayableRows)), '0', 2, astikit.PadCut)...)                               // Maximum number of displayable rows
-	o = append(o, astikit.BytesPad([]byte(b.timecodeStatus), ' ', 1, astikit.PadRight, astikit.PadCut)...)                                           // Timecode status
-	o = append(o, astikit.BytesPad([]byte(formatDurationSTL(b.timecodeStartOfProgramme, b.framerate)), ' ', 8, astikit.PadRight, astikit.PadCut)...) // Timecode start of a programme
-	o = append(o, astikit.BytesPad([]byte(formatDurationSTL(b.timecodeFirstInCue, b.framerate)), ' ', 8, astikit.PadRight, astikit.PadCut)...)       // Timecode first in cue
-	o = append(o, astikit.BytesPad([]byte(strconv.Itoa(b.totalNumberOfDisks)), ' ', 1, astikit.PadRight, astikit.PadCut)...)                         // Total number of disks
-	o = append(o, astikit.BytesPad([]byte(strconv.Itoa(b.diskSequenceNumber)), ' ', 1, astikit.PadRight, astikit.PadCut)...)                         // Disk sequence number
-	o = append(o, astikit.BytesPad([]byte(b.countryOfOrigin), ' ', 3, astikit.PadRight, astikit.PadCut)...)                                          // Country of origin
-	o = append(o, astikit.BytesPad([]byte(b.publisher), ' ', 32, astikit.PadRight, astikit.PadCut)...)                                               // Publisher
-	o = append(o, astikit.BytesPad([]byte(b.editorName), ' ', 32, astikit.PadRight, astikit.PadCut)...)                                              // Editor's name
-	o = append(o, astikit.BytesPad([]byte(b.editorContactDetails), ' ', 32, astikit.PadRight, astikit.PadCut)...)                                    // Editor's contact details
-	o = append(o, astikit.BytesPad([]byte{}, ' ', 75+576, astikit.PadRight, astikit.PadCut)...)                                                      // Spare bytes + user defined area                                                                                           //                                                                                                                      // Editor's contact details
-	return
-}
+func (b gsiBlock) bytes() (o []byte) { _ = "STUB: not implemented"; return nil }
+
+// Code page number
+// Disk format code
+
+// Display standard code
+
+// Character code table number
+// Language code
+// Original program title
+// Original episode title
+// Translated program title
+// Translated episode title
+// Translator's name
+// Translator's contact details
+// Subtitle list reference code
+// Creation date
+// Revision date
+// Revision number
+// Total number of TTI blocks
+// Total number of subtitles
+// Total number of subtitle groups
+// Maximum number of displayable characters in any text row
+// Maximum number of displayable rows
+// Timecode status
+// Timecode start of a programme
+// Timecode first in cue
+// Total number of disks
+// Disk sequence number
+// Country of origin
+// Publisher
+// Editor's name
+// Editor's contact details
+// Spare bytes + user defined area                                                                                           //                                                                                                                      // Editor's contact details
 
 // parseDurationSTL parses a STL duration
 func parseDurationSTL(i string, framerate int) (d time.Duration, err error) {
+	_ = "STUB: not implemented"
 	// Parse hours
-	var hours, hoursString = 0, i[0:2]
-	if hours, err = strconv.Atoi(hoursString); err != nil {
-		err = fmt.Errorf("astisub: hours atoi of %s failed: %w", hoursString, err)
-		return
-	}
-
-	// Parse minutes
-	var minutes, minutesString = 0, i[2:4]
-	if minutes, err = strconv.Atoi(minutesString); err != nil {
-		err = fmt.Errorf("astisub: minutes atoi of %s failed: %w", minutesString, err)
-		return
-	}
-
-	// Parse seconds
-	var seconds, secondsString = 0, i[4:6]
-	if seconds, err = strconv.Atoi(secondsString); err != nil {
-		err = fmt.Errorf("astisub: seconds atoi of %s failed: %w", secondsString, err)
-		return
-	}
-
-	// Parse frames
-	var frames, framesString = 0, i[6:8]
-	if frames, err = strconv.Atoi(framesString); err != nil {
-		err = fmt.Errorf("astisub: frames atoi of %s failed: %w", framesString, err)
-		return
-	}
-
-	// Set duration
-	d = time.Duration(hours)*time.Hour + time.Duration(minutes)*time.Minute + time.Duration(seconds)*time.Second + time.Duration(1e9*frames/framerate)*time.Nanosecond
-	return
+	return *new(time.Duration), nil
 }
+
+// Parse minutes
+
+// Parse seconds
+
+// Parse frames
+
+// Set duration
 
 // formatDurationSTL formats a STL duration
 func formatDurationSTL(d time.Duration, framerate int) (o string) {
+	_ = "STUB: not implemented"
 	// Add hours
-	if d.Hours() < 10 {
-		o += "0"
-	}
-	var delta = int(math.Floor(d.Hours()))
-	o += strconv.Itoa(delta)
-	d -= time.Duration(delta) * time.Hour
-
-	// Add minutes
-	if d.Minutes() < 10 {
-		o += "0"
-	}
-	delta = int(math.Floor(d.Minutes()))
-	o += strconv.Itoa(delta)
-	d -= time.Duration(delta) * time.Minute
-
-	// Add seconds
-	if d.Seconds() < 10 {
-		o += "0"
-	}
-	delta = int(math.Floor(d.Seconds()))
-	o += strconv.Itoa(delta)
-	d -= time.Duration(delta) * time.Second
-
-	// Add frames
-	var frames = int(int(d.Nanoseconds()) * framerate / 1e9)
-	if frames < 10 {
-		o += "0"
-	}
-	o += strconv.Itoa(frames)
-	return
+	return ""
 }
+
+// Add minutes
+
+// Add seconds
+
+// Add frames
 
 // ttiBlock represents a TTI block
 type ttiBlock struct {
@@ -669,136 +369,42 @@ type ttiBlock struct {
 
 // newTTIBlock builds an item TTI block
 func newTTIBlock(i *Item, idx int, dsc string) (t *ttiBlock) {
+	_ = "STUB: not implemented"
 	// Init
-	t = &ttiBlock{
-		commentFlag:          stlCommentFlagTextContainsSubtitleData,
-		cumulativeStatus:     stlCumulativeStatusSubtitleNotPartOfACumulativeSet,
-		extensionBlockNumber: 255,
-		justificationCode:    stlJustificationCodeFromStyle(i.InlineStyle),
-		subtitleGroupNumber:  0,
-		subtitleNumber:       idx,
-		timecodeIn:           i.StartAt,
-		timecodeOut:          i.EndAt,
-		verticalPosition:     stlVerticalPositionFromStyle(i.InlineStyle),
-	}
-
-	// Add text
-	var lines []string
-	for _, l := range i.Lines {
-		var lineItems []string
-		for _, li := range l.Items {
-			lineItems = append(lineItems, li.STLString())
-		}
-		var lineText = strings.Join(lineItems, " ")
-		// For teletext, prepend start box control code
-		if dsc != stlDisplayStandardCodeOpenSubtitling {
-			lineText = string(rune(0x0b)) + lineText
-		}
-		lines = append(lines, lineText)
-	}
-	t.text = encodeTextSTL(strings.Join(lines, string(rune(stlLineSeparator))))
-	return
+	return nil
 }
 
-func stlJustificationCodeFromStyle(sa *StyleAttributes) byte {
-	if sa == nil || sa.STLJustification == nil {
-		return stlJustificationCodeLeftJustifiedText
-	}
-	switch *sa.STLJustification {
-	case JustificationCentered:
-		return stlJustificationCodeCentredText
-	case JustificationLeft:
-		return stlJustificationCodeLeftJustifiedText
-	case JustificationRight:
-		return stlJustificationCodeRightJustifiedText
-	case JustificationUnchanged:
-		return stlJustificationCodeUnchangedPresentation
-	default:
-		return stlJustificationCodeLeftJustifiedText
-	}
-}
+// Add text
 
-func stlVerticalPositionFromStyle(sa *StyleAttributes) int {
-	if sa != nil && sa.STLPosition != nil {
-		return sa.STLPosition.VerticalPosition
-	} else {
-		return 20
-	}
-}
+// For teletext, prepend start box control code
 
-func (li LineItem) STLString() string {
-	rs := li.Text
-	if li.InlineStyle != nil {
-		// Add color code prefix
-		if li.InlineStyle.STLColor != nil {
-			var colorCode byte
-			switch li.InlineStyle.STLColor {
-			case ColorBlack:
-				colorCode = 0x00
-			case ColorRed:
-				colorCode = 0x01
-			case ColorGreen:
-				colorCode = 0x02
-			case ColorYellow:
-				colorCode = 0x03
-			case ColorBlue:
-				colorCode = 0x04
-			case ColorMagenta:
-				colorCode = 0x05
-			case ColorCyan:
-				colorCode = 0x06
-			case ColorWhite:
-				colorCode = 0x07
-			default:
-				colorCode = 0x07 // Default to white
-			}
-			rs = string(rune(colorCode)) + rs
-		}
-		if li.InlineStyle.STLItalics != nil && *li.InlineStyle.STLItalics {
-			rs = string(rune(0x80)) + rs + string(rune(0x81))
-		}
-		if li.InlineStyle.STLUnderline != nil && *li.InlineStyle.STLUnderline {
-			rs = string(rune(0x82)) + rs + string(rune(0x83))
-		}
-		if li.InlineStyle.STLBoxing != nil && *li.InlineStyle.STLBoxing {
-			rs = string(rune(0x84)) + rs + string(rune(0x85))
-		}
-	}
-	return rs
-}
+func stlJustificationCodeFromStyle(sa *StyleAttributes) byte { _ = "STUB: not implemented"; return 0 }
+
+func stlVerticalPositionFromStyle(sa *StyleAttributes) int { _ = "STUB: not implemented"; return 0 }
+
+func (li LineItem) STLString() string { _ = "STUB: not implemented"; return "" }
+
+// Add color code prefix
+
+// Default to white
 
 // parseTTIBlock parses a TTI block
-func parseTTIBlock(p []byte, framerate int) *ttiBlock {
-	return &ttiBlock{
-		commentFlag:          p[15],
-		cumulativeStatus:     p[4],
-		extensionBlockNumber: int(uint8(p[3])),
-		justificationCode:    p[14],
-		subtitleGroupNumber:  int(uint8(p[0])),
-		subtitleNumber:       int(binary.LittleEndian.Uint16(p[1:3])),
-		text:                 p[16:128],
-		timecodeIn:           parseDurationSTLBytes(p[5:9], framerate),
-		timecodeOut:          parseDurationSTLBytes(p[9:13], framerate),
-		verticalPosition:     int(uint8(p[13])),
-	}
-}
+func parseTTIBlock(p []byte, framerate int) *ttiBlock { _ = "STUB: not implemented"; return nil }
 
 // bytes transforms the TTI block into []byte
-func (t *ttiBlock) bytes(g *gsiBlock) (o []byte) {
-	o = append(o, byte(uint8(t.subtitleGroupNumber))) // Subtitle group number
-	var b = make([]byte, 2)
-	binary.LittleEndian.PutUint16(b, uint16(t.subtitleNumber))
-	o = append(o, b...)                                                                       // Subtitle number
-	o = append(o, byte(uint8(t.extensionBlockNumber)))                                        // Extension block number
-	o = append(o, t.cumulativeStatus)                                                         // Cumulative status
-	o = append(o, formatDurationSTLBytes(t.timecodeIn, g.framerate)...)                       // Timecode in
-	o = append(o, formatDurationSTLBytes(t.timecodeOut, g.framerate)...)                      // Timecode out
-	o = append(o, validateVerticalPosition(t.verticalPosition, g.displayStandardCode))        // Vertical position
-	o = append(o, t.justificationCode)                                                        // Justification code
-	o = append(o, t.commentFlag)                                                              // Comment flag
-	o = append(o, astikit.BytesPad(t.text, '\x8f', 112, astikit.PadRight, astikit.PadCut)...) // Text field
-	return
-}
+func (t *ttiBlock) bytes(g *gsiBlock) (o []byte) { _ = "STUB: not implemented"; return nil }
+
+// Subtitle group number
+
+// Subtitle number
+// Extension block number
+// Cumulative status
+// Timecode in
+// Timecode out
+// Vertical position
+// Justification code
+// Comment flag
+// Text field
 
 // According to EBU 3264 (https://tech.ebu.ch/docs/tech/tech3264.pdf):
 // page 12:
@@ -807,47 +413,25 @@ func (t *ttiBlock) bytes(g *gsiBlock) (o []byte) {
 // page 6:
 // Teletext ("closed") subtitles are indicated via the Display Standard Code
 // in the GSI block.
-func validateVerticalPosition(vp int, dsc string) byte {
-	closed := false
-	switch dsc {
-	case stlDisplayStandardCodeLevel1Teletext, stlDisplayStandardCodeLevel2Teletext:
-		closed = true
-	}
-	if vp < 1 && closed {
-		vp = 1
-	}
-	if vp > 23 && closed {
-		vp = 23
-	}
-	return byte(uint8(vp))
-}
+func validateVerticalPosition(vp int, dsc string) byte { _ = "STUB: not implemented"; return 0 }
 
 // formatDurationSTLBytes formats a STL duration in bytes
 func formatDurationSTLBytes(d time.Duration, framerate int) (o []byte) {
+	_ = "STUB: not implemented"
 	// Add hours
-	var hours = int(math.Floor(d.Hours()))
-	o = append(o, byte(uint8(hours)))
-	d -= time.Duration(hours) * time.Hour
-
-	// Add minutes
-	var minutes = int(math.Floor(d.Minutes()))
-	o = append(o, byte(uint8(minutes)))
-	d -= time.Duration(minutes) * time.Minute
-
-	// Add seconds
-	var seconds = int(math.Floor(d.Seconds()))
-	o = append(o, byte(uint8(seconds)))
-	d -= time.Duration(seconds) * time.Second
-
-	// Add frames
-	var frames = int(int(d.Nanoseconds()) * framerate / 1e9)
-	o = append(o, byte(uint8(frames)))
-	return
+	return nil
 }
+
+// Add minutes
+
+// Add seconds
+
+// Add frames
 
 // parseDurationSTLBytes parses a STL duration in bytes
 func parseDurationSTLBytes(b []byte, framerate int) time.Duration {
-	return time.Duration(uint8(b[0]))*time.Hour + time.Duration(uint8(b[1]))*time.Minute + time.Duration(uint8(b[2]))*time.Second + time.Duration(1e9*int(uint8(b[3]))/framerate)*time.Nanosecond
+	_ = "STUB: not implemented"
+	return *new(time.Duration)
 }
 
 type stlCharacterHandler struct {
@@ -857,38 +441,15 @@ type stlCharacterHandler struct {
 }
 
 func newSTLCharacterHandler(characterCodeTable uint16) (*stlCharacterHandler, error) {
-	if v, ok := stlCharacterCodeTables[characterCodeTable]; ok {
-		return &stlCharacterHandler{
-			c: characterCodeTable,
-			m: v,
-		}, nil
-	}
-	return nil, fmt.Errorf("astisub: table doesn't exist for character code table %d", characterCodeTable)
+	_ = "STUB: not implemented"
+	return nil, nil
 }
 
 // TODO Use this instead of encodeTextSTL => use in teletext process like for decode
 // TODO Test
-func (h *stlCharacterHandler) encode(i []byte) byte {
-	return ' '
-}
+func (h *stlCharacterHandler) encode(i []byte) byte { _ = "STUB: not implemented"; return 0 }
 
-func (h *stlCharacterHandler) decode(i byte) (o []byte) {
-	k := int(i)
-	vi, ok := h.m.Get(k)
-	if !ok {
-		return
-	}
-	v := vi.(string)
-	if len(h.accent) > 0 {
-		o = norm.NFC.Bytes([]byte(v + h.accent))
-		h.accent = ""
-		return
-	} else if h.c == stlCharacterCodeTableNumberLatin && k >= 0xc0 && k <= 0xcf {
-		h.accent = v
-		return
-	}
-	return []byte(v)
-}
+func (h *stlCharacterHandler) decode(i byte) (o []byte) { _ = "STUB: not implemented"; return nil }
 
 type stlStyler struct {
 	boxing    *bool
@@ -897,95 +458,33 @@ type stlStyler struct {
 	underline *bool
 }
 
-func newSTLStyler() *stlStyler {
-	return &stlStyler{}
-}
+func newSTLStyler() *stlStyler { _ = "STUB: not implemented"; return nil }
 
-func (s *stlStyler) parseSpacingAttribute(i byte) {
-	switch i {
-	case 0x00:
-		s.color = ColorBlack
-	case 0x01:
-		s.color = ColorRed
-	case 0x02:
-		s.color = ColorGreen
-	case 0x03:
-		s.color = ColorYellow
-	case 0x04:
-		s.color = ColorBlue
-	case 0x05:
-		s.color = ColorMagenta
-	case 0x06:
-		s.color = ColorCyan
-	case 0x07:
-		s.color = ColorWhite
-	case 0x80:
-		s.italics = astikit.BoolPtr(true)
-	case 0x81:
-		s.italics = astikit.BoolPtr(false)
-	case 0x82:
-		s.underline = astikit.BoolPtr(true)
-	case 0x83:
-		s.underline = astikit.BoolPtr(false)
-	case 0x84:
-		s.boxing = astikit.BoolPtr(true)
-	case 0x85:
-		s.boxing = astikit.BoolPtr(false)
-	}
-}
+func (s *stlStyler) parseSpacingAttribute(i byte) { _ = "STUB: not implemented"; return }
 
-func (s *stlStyler) hasBeenSet() bool {
-	return s.italics != nil || s.boxing != nil || s.underline != nil || s.color != nil
-}
+func (s *stlStyler) hasBeenSet() bool { _ = "STUB: not implemented"; return false }
 
-func (s *stlStyler) hasChanged(sa *StyleAttributes) bool {
-	return s.boxing != sa.STLBoxing || s.italics != sa.STLItalics || s.underline != sa.STLUnderline || s.color != sa.STLColor
-}
+func (s *stlStyler) hasChanged(sa *StyleAttributes) bool { _ = "STUB: not implemented"; return false }
 
 func (s *stlStyler) propagateStyleAttributes(sa *StyleAttributes) {
-	sa.propagateSTLAttributes()
+	_ = "STUB: not implemented"
+	return
 }
 
-func (s *stlStyler) update(sa *StyleAttributes) {
-	if s.boxing != nil && s.boxing != sa.STLBoxing {
-		sa.STLBoxing = s.boxing
-	}
-	if s.color != nil && s.color != sa.STLColor {
-		sa.STLColor = s.color
-	}
-	if s.italics != nil && s.italics != sa.STLItalics {
-		sa.STLItalics = s.italics
-	}
-	if s.underline != nil && s.underline != sa.STLUnderline {
-		sa.STLUnderline = s.underline
-	}
-}
+func (s *stlStyler) update(sa *StyleAttributes) { _ = "STUB: not implemented"; return }
 
 // WriteToSTL writes subtitles in .stl format
 func (s Subtitles) WriteToSTL(o io.Writer) (err error) {
+	_ = "STUB: not implemented"
 	// Do not write anything if no subtitles
-	if len(s.Items) == 0 {
-		err = ErrNoSubtitlesToWrite
-		return
-	}
-
-	// Write GSI block
-	var g = newGSIBlock(s)
-	if _, err = o.Write(g.bytes()); err != nil {
-		err = fmt.Errorf("astisub: writing gsi block failed: %w", err)
-		return
-	}
-
-	// Loop through items
-	for idx, item := range s.Items {
-		// Write tti block
-		if _, err = o.Write(newTTIBlock(item, idx+1, g.displayStandardCode).bytes(g)); err != nil {
-			err = fmt.Errorf("astisub: writing tti block #%d failed: %w", idx+1, err)
-			return
-		}
-	}
-	return
+	return nil
 }
+
+// Write GSI block
+
+// Loop through items
+
+// Write tti block
 
 // TODO Remove below
 
@@ -1069,108 +568,49 @@ var stlUnicodeMapping = astikit.NewBiMap().
 	Set(byte('\xff'), "\u00AD")  // Soft hyphen
 
 // encodeTextSTL encodes the STL text
-func encodeTextSTL(i string) (o []byte) {
-	i = string(norm.NFD.Bytes([]byte(i)))
-	for _, c := range i {
-		if v, ok := stlUnicodeMapping.GetInverse(string(c)); ok {
-			o = append(o, v.(byte))
-		} else if v, ok := stlUnicodeDiacritic.GetInverse(string(c)); ok {
-			o = append(o[:len(o)-1], v.(byte), o[len(o)-1])
-		} else {
-			o = append(o, byte(c))
-		}
-	}
-	return
-}
+func encodeTextSTL(i string) (o []byte) { _ = "STUB: not implemented"; return nil }
 
 func parseSTLJustificationCode(i byte) Justification {
-	switch i {
-	case 0x00:
-		return JustificationUnchanged
-	case 0x01:
-		return JustificationLeft
-	case 0x02:
-		return JustificationCentered
-	case 0x03:
-		return JustificationRight
-	default:
-		return JustificationUnchanged
-	}
+	_ = "STUB: not implemented"
+	return *new(Justification)
 }
 
 func parseOpenSubtitleRow(i *Item, d decoder, fs func() styler, row []byte) error {
+	_ = "STUB: not implemented"
 	// Loop through columns
-	var l = Line{}
-	var li = LineItem{InlineStyle: &StyleAttributes{}}
-	var s styler
-	for _, v := range row {
-		// Create specific styler
-		if fs != nil {
-			s = fs()
-		}
-
-		// Check if this is a valid control code (color or style codes)
-		isTeletextControlCode := v <= 0x1f
-		isColorCode := v >= 0x00 && v <= 0x07
-		isStyleCode := v >= 0x80 && v <= 0x85
-
-		// Error on teletext control codes that aren't color or style codes
-		if isTeletextControlCode && !isColorCode && !isStyleCode {
-			return errors.New("teletext control code in open text")
-		}
-
-		// Parse spacing attributes (color and style codes)
-		if s != nil {
-			s.parseSpacingAttribute(v)
-		}
-
-		// Style has been set by a control code
-		if s != nil && s.hasBeenSet() {
-			// Style has changed
-			if s.hasChanged(li.InlineStyle) {
-				if len(li.Text) > 0 {
-					// Append line item
-					appendOpenSubtitleLineItem(&l, li, s)
-
-					// Create new line item
-					sa := &StyleAttributes{}
-					*sa = *li.InlineStyle
-					li = LineItem{InlineStyle: sa}
-				}
-				s.update(li.InlineStyle)
-			}
-			// Control codes don't get appended as text, continue to next byte
-			continue
-		}
-
-		// Not a control code, append as text
-		li.Text += string(d.decode(v))
-	}
-
-	appendOpenSubtitleLineItem(&l, li, s)
-
-	// Append line
-	if len(l.Items) > 0 {
-		i.Lines = append(i.Lines, l)
-	}
 	return nil
 }
 
+// Create specific styler
+
+// Check if this is a valid control code (color or style codes)
+
+// Error on teletext control codes that aren't color or style codes
+
+// Parse spacing attributes (color and style codes)
+
+// Style has been set by a control code
+
+// Style has changed
+
+// Append line item
+
+// Create new line item
+
+// Control codes don't get appended as text, continue to next byte
+
+// Not a control code, append as text
+
+// Append line
+
 func appendOpenSubtitleLineItem(l *Line, li LineItem, s styler) {
+	_ = "STUB: not implemented"
 	// There's some text
-	if len(strings.TrimSpace(li.Text)) > 0 {
-		// Make sure inline style exists
-		if li.InlineStyle == nil {
-			li.InlineStyle = &StyleAttributes{}
-		}
-
-		// Propagate style attributes
-		if s != nil {
-			s.propagateStyleAttributes(li.InlineStyle)
-		}
-
-		// Append line item
-		li.Text = strings.TrimSpace(li.Text)
-		l.Items = append(l.Items, li)
-	}
+	return
 }
+
+// Make sure inline style exists
+
+// Propagate style attributes
+
+// Append line item
